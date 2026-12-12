@@ -1,5 +1,45 @@
 {
   "books": [
-    { "id": "frankenstein", "path": "y1s2/frankenstein", "title": "Frankenstein", "author": "Mary Shelley", "year": 1, "semester": 2, "subject": "y1s2-litper" }
+    {
+      "id": "frankenstein",
+      "path": "year1/sem2/litper/frankenstein",
+      "title": "Frankenstein",
+      "author": "Mary Shelley",
+      "blurb": "The 1818 Gothic novel about Victor Frankenstein and the creature he makes. Includes Shelley's 1831 introduction and 1818 preface.",
+      "labelWord": "Chapter",
+      "group": "year",
+      "year": 1,
+      "semester": 2,
+      "subject": "y1s2-litper",
+      "subjectName": "Background to Literary Periods",
+      "category": null,
+      "hasNotes": true,
+      "downloads": [
+        {
+          "file": "book.pdf",
+          "label": "Full text (PDF)",
+          "kind": "book",
+          "size": 472175
+        },
+        {
+          "file": "book.txt",
+          "label": "Full text (TXT)",
+          "kind": "book",
+          "size": 439085
+        },
+        {
+          "file": "notes.pdf",
+          "label": "Study notes (PDF)",
+          "kind": "notes",
+          "size": 168697
+        },
+        {
+          "file": "notes.txt",
+          "label": "Study notes (TXT)",
+          "kind": "notes",
+          "size": 145531
+        }
+      ]
+    }
   ]
 }

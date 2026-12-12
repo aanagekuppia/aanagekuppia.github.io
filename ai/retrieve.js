@@ -45,6 +45,12 @@
     return s;
   }
   function unique(a) { var s = {}; return a.filter(function (x) { return s[x] ? false : (s[x] = 1); }); }
+  function coverOrder(n) {                              // 0, last, middle, quarters ... so dropping from the end loses the most repeated part
+    var out = [], seen = {}; function push(i) { if (i >= 0 && i < n && !seen[i]) { seen[i] = 1; out.push(i); } }
+    push(0); push(n - 1); var q = [[0, n - 1]];
+    while (q.length) { var s = q.shift(), a = s[0], b = s[1]; if (b - a < 2) continue; var m = (a + b) >> 1; push(m); q.push([a, m], [m, b]); }
+    for (var i = 0; i < n; i++) push(i); return out;
+  }
   function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }
 
   function Book(meta, bookText, notesText) {
@@ -89,7 +95,17 @@
     } else {
       pick = this._best(qt, max, []);
     }
-    return pick.slice(0, max).sort(function (a, b) { return self.chunks.indexOf(a) - self.chunks.indexOf(b); }).map(function (c) { return { l: c.label, t: c.text.slice(0, 2500) }; });
+    pick = pick.slice(0, max);
+    var rank = {};                                       // r = importance (0 best). The Worker drops the highest r first when a request must be smaller.
+    if (ref || broad) { var order = coverOrder(pick.length); pick.forEach(function (c, i) { rank[self.chunks.indexOf(c)] = order.indexOf(i); }); }
+    else pick.forEach(function (c, i) { rank[self.chunks.indexOf(c)] = i; });
+    return pick.slice().sort(function (a, b) { return self.chunks.indexOf(a) - self.chunks.indexOf(b); }).map(function (c) { var o = self.chunks.indexOf(c); return { l: c.label, t: c.text.slice(0, 2500), r: rank[o], o: o }; });
+  };
+  Book.prototype.score = function (q) {                 // how strongly the question matches this book (0 = not at all)
+    if (this.ref(q)) return 99;
+    var qt = unique(toks(q)), best = 0, self = this;
+    this.chunks.forEach(function (c) { var s = bm25(qt, c, self.cs); if (s > best) best = s; });
+    return best;
   };
   Book.prototype._best = function (qt, n, skip) {      // best-scoring chunks, at most 3 per section so answers see the whole book
     var self = this, per = {}, out = [];
@@ -111,6 +127,35 @@
       if (AUTHOR.test(q)) { var fm = this.nt.filter(function (n) { return /^(front matter|about the author)/i.test(n.label); })[0]; if (fm) { var fl = line(fm); if (pick.indexOf(fl) < 0) pick.unshift(fl); } }
     }
     return pack(pick);
+  };
+  // ---- is this question about the book at all? (used to answer everyday questions normally instead of searching the book) ----
+  var BOOKWORDS = /\b(book|novel|story|chapters?|letters?|plot|characters?|themes?|quotes?|quotation|author|writer|narrat\w+|ending|beginning|summar\w+|symbol\w*|setting|preface|introduction|protagonist|villain|monster|creature|poem|play|scene|act)\b/i;
+  var GENERIC = /(^|\b)(how (do|can|should|would) i\b|how to\b|translate\b|convert\b|calculate\b|recipe|weather|football|cricket|world cup|capital of|population of|president|prime minister|price of|stock market|bitcoin|joke|movie|song lyrics|present perfect|past simple|past perfect|future tense|tenses?\b|grammar|essay introduction|\bcv\b|resume|photosynthesis|\d+\s*(percent|%)|\d+\s*[+\-x*\/]\s*\d+)/i;
+  var COMMON_CAPS = {}; "the this that there then they their these those when where while what which who whom whose with without will would after before because but and for from have has had not his her its our your you she him them chapter letter part book volume summary note notes preface introduction english french german italian latin greek god man men one two three four first second third".split(" ").forEach(function (w) { COMMON_CAPS[w] = 1; });
+  Book.prototype.names = function () {                   // the book's real characters and key places: capitalised in the notes AND almost always capitalised, and frequent, in the book text
+    if (this._names) return this._names;
+    var cand = {}, out = {}, txt = this.notes.map(function (n) { return n.text; }).join(" ");
+    (txt.match(/\b[A-Z][a-z]{3,}\b/g) || []).forEach(function (w) { var k = w.toLowerCase(); if (!COMMON_CAPS[k]) cand[k] = (cand[k] || 0) + 1; });
+    var book = this.sections.map(function (x) { return x.text; }).join(" ");
+    Object.keys(cand).forEach(function (k) {
+      if (cand[k] < 3) return;
+      var up = (book.match(new RegExp("\\b" + k.charAt(0).toUpperCase() + k.slice(1) + "\\b", "g")) || []).length, low = (book.match(new RegExp("\\b" + k + "\\b", "g")) || []).length;
+      if (up >= 12 && up / (up + low) >= .85) out[k] = 1;
+    });
+    String(this.meta.title || "").toLowerCase().split(/\W+/).concat(String(this.meta.author || "").toLowerCase().split(/\W+/)).forEach(function (k) { if (k.length >= 4 && !COMMON_CAPS[k]) out[k] = 1; });
+    return (this._names = out);
+  };
+  Book.prototype.signals = function (q) {
+    if (this.ref(q)) return "chapter"; if (BOOKWORDS.test(q)) return "bookword";
+    var nm = this.names(), w = String(q).toLowerCase().match(/[a-z']+/g) || [];
+    for (var i = 0; i < w.length; i++) if (nm[w[i]] || nm[w[i].replace(/'s$/, "")]) return "name";
+    return null;
+  };
+  Book.prototype.isAside = function (q) {               // true = clearly NOT about this book: answer it normally
+    if (this.signals(q)) return false; if (GENERIC.test(q)) return true;
+    var qt = unique(toks(q)); if (qt.length < 2) return false;
+    var self = this, covered = qt.filter(function (t) { return self.cs.df[t]; }).length / qt.length;
+    return this.score(q) < 3.3 && covered < .6;
   };
   window.AanaBook = { load: function (meta, b, n) { return new Book(meta, b, n); }, parseSections: parseSections };
 })();

@@ -1,0 +1,11 @@
+Put a NEW FOLDER here for each book of "Teaching Methods General & Special" (Year 1, Semester 2).
+
+Example:   ai/library/year1/sem2/tmeth/frankenstein/
+Inside it: meta.json   (title, author, a short blurb)
+           book.txt    (the full text, chapters start with a line like:  ## Chapter 5)
+           notes.txt   (study notes, same "## " style; the Book Builder prompt writes it for you)
+Optional:  book.pdf and notes.pdf  (students can download these from the chat)
+
+How to make the files: see ai/library/BOOK-BUILDER.md
+After you push to GitHub, the book appears in the AI chat Topic menu by itself.
+Subjects with no book inside are hidden from students, so empty folders cost nothing.

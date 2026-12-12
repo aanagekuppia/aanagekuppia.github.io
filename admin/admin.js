@@ -991,12 +991,72 @@
   }
 
   /* ============================================================
+     AI KEYS (which of your keys work, and what happened to the ones that don't)
+     ============================================================ */
+  var KIND = { ok: ["Worked", "drive"], rate_limit: ["Free limit reached", "warn"], too_large: ["Request too big (shrunk and retried)", "off"], auth: ["Key rejected", "yt"], not_found: ["Model not found", "yt"],
+    bad_request: ["Provider refused the request", "warn"], server: ["Provider error", "warn"], timeout: ["Took too long", "warn"], empty: ["Empty answer", "warn"], fake_quote: ["Made-up quote (not the key's fault)", "off"], error: ["Unknown error", "warn"] };
+  var KIND_HELP = { rate_limit: "The free limit for this minute or day was used up. The key rests for a while and the other keys cover for it.", auth: "The provider says this key is wrong, disabled or deleted. Make a new key and replace the Secret in Cloudflare.",
+    not_found: "That model name no longer exists on the provider. It needs a newer model name in workers/ai/index.js.", too_large: "Normal on free plans. ආනා shrinks the book text and asks again.", timeout: "The provider did not answer in time.", server: "The provider had a problem on its side.", bad_request: "The provider refused something in the request.", empty: "The provider sent nothing back." };
+  var PROBLEM = function (k) { return k !== "ok" && k !== "fake_quote" && k !== "too_large"; };
+  function ago(t) { var m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
+  function groupKeys(rows) {                              // rows are newest first; only the last 24 hours count
+    var cutoff = Date.now() - 86400000, g = {};
+    rows.filter(function (r) { return new Date(r.created_at).getTime() >= cutoff; }).forEach(function (r) {
+      var k = r.provider + "|" + r.key_name, o = g[k] || (g[k] = { provider: r.provider, key_name: r.key_name, hint: r.key_hint, ok: 0, bad: 0, big: 0, lastProblem: null, state: null, models: {} });
+      if (r.kind === "ok") o.ok++; else if (r.kind === "too_large") o.big++; else if (PROBLEM(r.kind)) { o.bad++; if (!o.lastProblem) o.lastProblem = r; }
+      if (!o.state && (r.kind === "ok" || PROBLEM(r.kind))) o.state = r;                // the most recent meaningful event decides the status
+      var m = o.models[r.model] || (o.models[r.model] = { ok: 0, bad: 0 }); if (r.kind === "ok") m.ok++; else if (PROBLEM(r.kind)) m.bad++;
+    });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return (b.state && PROBLEM(b.state.kind) ? 1 : 0) - (a.state && PROBLEM(a.state.kind) ? 1 : 0) || a.key_name.localeCompare(b.key_name); });
+  }
+  async function tabAiKeys(host) {
+    var body = h("div"); host.appendChild(body); var F = { all: false };
+    async function draw() {
+      var rows = await db(sb.from("ai_key_events").select("*").order("created_at", { ascending: false }).limit(1000));
+      clear(body);
+      var keys = groupKeys(rows);
+      var top = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "AI keys, last 24 hours"),
+        btn("Delete events older than 7 days", "sm", async function () { if (confirm("Delete key events older than 7 days?")) { await db(sb.from("ai_key_events").delete().lt("created_at", new Date(Date.now() - 7 * 86400000).toISOString())); toast("Cleaned", "ok"); draw(); } })),
+        h("div", { class: "muted" }, "The key name is the Secret name in Cloudflare (for example GROQ_KEY_2). The last 4 characters help you find the same key in the provider's own dashboard. The full key is never saved anywhere."));
+      body.appendChild(top);
+      if (!keys.length) body.appendChild(h("div", { class: "empty" }, rows.length ? "No key activity in the last 24 hours." : "Nothing recorded yet. This fills in as students ask questions (run supabase/04-ai-key-events.sql once if it stays empty)."));
+      keys.forEach(function (o) {
+        var st = o.state, bad = st && PROBLEM(st.kind), info = st ? KIND[st.kind] : null;
+        var lp = o.lastProblem;
+        var card = h("div", { class: "card" },
+          h("div", { class: "head", style: "margin-bottom:.4rem" }, h("h2", {}, o.key_name, o.hint ? h("span", { class: "muted", style: "font-weight:700;margin-left:.5rem" }, "…" + o.hint) : null),
+            h("span", { class: "badge " + (bad ? (info ? info[1] : "warn") : "drive"), style: "font-size:.7rem;padding:.3rem .75rem" }, bad ? info[0] : "Healthy")),
+          h("div", { class: "s muted" }, o.provider + " · ", h("b", {}, o.ok + " worked"), " · ", h("b", {}, o.bad + " problems"), o.big ? " · " + o.big + " shrunk and retried" : "",
+            Object.keys(o.models).length > 1 ? " · " + Object.keys(o.models).map(function (m) { var x = o.models[m]; return m.split("/").pop() + " (" + x.ok + "/" + x.bad + ")"; }).join(", ") : ""));
+        if (lp) card.appendChild(h("div", { style: "margin-top:.6rem;padding:.6rem .8rem;border-radius:10px;background:var(--bg);border:1.5px solid var(--border);font-size:.8rem;line-height:1.55" },
+          h("b", {}, "Last problem, " + ago(lp.created_at) + ": "), (KIND[lp.kind] || ["problem"])[0] + (lp.status ? " (" + lp.status + ")" : "") + " on " + lp.model + ".",
+          lp.detail ? h("div", { class: "muted", style: "margin-top:.2rem;word-break:break-word" }, "Provider said: " + lp.detail) : null,
+          KIND_HELP[lp.kind] ? h("div", { style: "margin-top:.3rem" }, "What it means: " + KIND_HELP[lp.kind]) : null,
+          lp.rest_min ? h("div", { class: "muted" }, "ආනා rests this key for " + lp.rest_min + " min after this.") : null));
+        body.appendChild(card);
+      });
+      var logCard = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Event log"),
+        h("div", { style: "display:flex;gap:.4rem" }, btn("Problems only", "sm" + (!F.all ? " pri" : ""), function () { F.all = false; draw(); }), btn("Everything", "sm" + (F.all ? " pri" : ""), function () { F.all = true; draw(); }))));
+      var list = h("div", { class: "list" });
+      rows.filter(function (r) { return F.all || PROBLEM(r.kind); }).slice(0, 150).forEach(function (r) {
+        var k = KIND[r.kind] || [r.kind, "off"];
+        list.appendChild(h("div", { class: "row" }, h("div", { class: "main" },
+          h("div", { class: "t" }, r.key_name + (r.key_hint ? " …" + r.key_hint : ""), h("span", { class: "muted", style: "font-weight:600" }, "  ·  " + r.model)),
+          h("div", { class: "s" }, h("span", { class: "badge " + k[1] }, k[0]), ago(r.created_at), r.status ? " · HTTP " + r.status : "", r.ms != null ? " · " + r.ms + " ms" : "", r.req_tokens ? " · ~" + r.req_tokens + " tokens" : "", r.detail ? " · " + r.detail : ""))));
+      });
+      if (!list.childNodes.length) list.appendChild(h("div", { class: "empty" }, F.all ? "No events yet." : "No problems recorded. All good."));
+      logCard.appendChild(list); body.appendChild(logCard);
+    }
+    draw();
+  }
+
+  /* ============================================================
      LOGIN + SHELL
      ============================================================ */
   var TABS = [["notes", "fa-book-open", "Notes", tabNotes], ["recordings", "fa-clapperboard", "Recordings", tabRecordings], ["assignments", "fa-file-pen", "Assignments", tabAssignments],
     ["songs", "fa-music", "Songs", tabSongs], ["notifications", "fa-bell", "Notices", tabNotifications], ["carousel", "fa-images", "Slideshow", tabCarousel],
-    ["memories", "fa-camera-retro", "Memories", tabMemories], ["aidata", "fa-robot", "AI Data", tabAiData], ["settings", "fa-gear", "Settings", tabSettings], ["backup", "fa-floppy-disk", "Backup", tabBackup]];
-  var NO_REORDER = { settings: 1, backup: 1, aidata: 1 };
+    ["memories", "fa-camera-retro", "Memories", tabMemories], ["aidata", "fa-robot", "AI Data", tabAiData], ["aikeys", "fa-key", "AI Keys", tabAiKeys], ["settings", "fa-gear", "Settings", tabSettings], ["backup", "fa-floppy-disk", "Backup", tabBackup]];
+  var NO_REORDER = { settings: 1, backup: 1, aidata: 1, aikeys: 1 };
   var app = document.getElementById("app");
   document.body.appendChild(h("div", { class: "busy-bar" }));
 
@@ -1081,6 +1141,6 @@
     if (s && s.user && s.user.email === EMAIL("superadmin")) start(); else { if (s) await sb.auth.signOut(); showLogin(); }
   }
 
-  window.AdminLib = { parseTime: parseTime, fmtTime: fmtTime, parseLyricsText: parseLyricsText, toLrc: toLrc, cleanWhatsapp: cleanWhatsapp, guessType: guessType, applyOrder: applyOrder, toJsonl: toJsonl, acadYear: acadYear, EMAIL: EMAIL };
+  window.AdminLib = { parseTime: parseTime, fmtTime: fmtTime, parseLyricsText: parseLyricsText, toLrc: toLrc, cleanWhatsapp: cleanWhatsapp, guessType: guessType, applyOrder: applyOrder, toJsonl: toJsonl, groupKeys: groupKeys, acadYear: acadYear, EMAIL: EMAIL };
   boot();
 })();

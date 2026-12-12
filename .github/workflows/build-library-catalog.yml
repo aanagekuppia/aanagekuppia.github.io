@@ -1,0 +1,33 @@
+# Builds ai/library/catalog.json from the folders whenever you push a new book.
+# You never edit catalog.json by hand: create the folders, push, and the book appears in the AI chat.
+name: build-library-catalog
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ai/library/**"
+      - "tools/build-catalog.mjs"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the catalog
+        run: node tools/build-catalog.mjs
+      - name: Save it if it changed
+        run: |
+          if git diff --quiet -- ai/library/catalog.json; then
+            echo "Catalog is already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add ai/library/catalog.json
+            git commit -m "Update AI library catalog"
+            git push
+          fi

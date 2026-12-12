@@ -1,7 +1,7 @@
 /* ============================================================
-   prompt.js  -  the SAME prompt, quote-checker and "Thinking" levels the Worker uses.
+   prompt.js  -  the SAME prompt, size-fitting, quote-checker and "Thinking" levels the Worker uses.
    Used when a student brings their own key (the Worker is not involved then).
-   GENERATED from workers/ai/index.js, do not edit by hand.
+   GENERATED from workers/ai/index.js by a script, do not edit by hand.
    ============================================================ */
 window.AanaPrompt = (function () {
 const EFFORT = {
@@ -9,7 +9,7 @@ const EFFORT = {
   balanced: { reason: "medium", maxTokens: 2200, passages: 10, hist: 4, histChars: 800 },
   deep:     { reason: "high",   maxTokens: 4000, passages: 16, hist: 6, histChars: 1200 }
 };
-function buildPrompt({ title, topic, mode, effort, passages, bg }) {
+function buildPrompt({ title, topic, mode, effort, passages, bg, aside }) {
   const len = {
     short: "LENGTH: very short. At most 3 sentences and at most one quote.",
     simple: "LENGTH: short. Use very simple words and short sentences, like explaining to a younger friend. Give one small everyday example or comparison. Do not repeat your earlier wording.",
@@ -27,7 +27,7 @@ function buildPrompt({ title, topic, mode, effort, passages, bg }) {
 - Always reply in simple English, even if the student writes in another language.`;
   const who = `You are Aana (ආනා), a friendly English teacher. Many students are not native English speakers, so use plain everyday words and short sentences, and explain any hard word in a few words. Sound like a kind human teacher chatting with a student, not a robot or a textbook. Be encouraging and never cold.`;
   if (topic === "general") return `${who}
-You are in GENERAL CHAT: you help with English language, grammar, vocabulary, literature, essay writing, exam technique and teaching methods.
+You are in GENERAL CHAT: you help with English language, grammar, vocabulary, literature, essay writing, exam technique and teaching methods. You can also answer any other question the student asks, like a helpful teacher would.${aside && title ? `\nThe student is currently studying "${title}" in this app, but THIS question is about something else, so just answer it normally from your own knowledge.` : ""}
 
 ${style}
 
@@ -52,10 +52,34 @@ RULES
 4. If asked for quotes to use in an essay or exam: give 3 to 5 short exact quotes, each with its label and one plain sentence on what it shows.
 5. If the student says they still do not understand, explain again in a different, simpler way with a small everyday example, and be gentle about it.
 6. Never state facts about the book that are not in the excerpts or study notes. For a summary or overview, cover the whole story from start to finish in order, not just a few scenes.
+7. If the student's question is clearly NOT about this book (another subject, general knowledge, a different book, everyday things), just answer it normally and helpfully from your own knowledge. Do not say it is missing from the book.
+8. If the question IS about this book but the excerpts and notes do not cover it, say so honestly. Then, only if you are completely sure, you may add a short line starting with "From general knowledge, not from the book:" and give the careful answer. Never present general knowledge as if it came from the book, and never invent quotes, chapters, characters or events.
 ${len}
 ${think}
 ${bg && bg.length ? "\nSTUDY NOTES (reliable facts about the book, in plain English. Use them for facts, but never put quotation marks around their words):\n" + bg.join("\n\n") + "\n" : ""}
 EXCERPTS (the real words of the book, safe to quote):\n${ex}`;
+}
+
+// ---- size control: every AI accepts only so many tokens per request (Groq free is about 8,000 a minute). Shrink the book text to fit. ----
+const estTok = s => Math.ceil(String(s || "").length / 3.4);
+function fit(o, budget, E) {
+  let passages = (o.passages || []).slice(), bg = (o.bg || []).slice(), hist = (o.hist || []).slice();
+  const byOrder = a => a.slice().sort((x, y) => (x.o || 0) - (y.o || 0));
+  const size = () => estTok(buildPrompt({ ...o, passages: byOrder(passages), bg })) + hist.reduce((n, h) => n + estTok(h.q) + estTok(h.a) + 8, 0) + estTok(o.q) + 24;
+  const dropWorst = () => { let w = 0; passages.forEach((p, i) => { if ((p.r || 0) >= (passages[w].r || 0)) w = i }); passages.splice(w, 1) };
+  const MIN = 450; let guard = 80;
+  while (guard-- > 0 && size() + MIN > budget) {
+    if (bg.length > 1) bg.pop();
+    else if (passages.length > 5) dropWorst();
+    else if (bg.length === 1 && bg[0].length > 3500) bg[0] = bg[0].slice(0, Math.max(3500, Math.floor(bg[0].length * .6)));
+    else if (passages.length > 2) dropWorst();
+    else if (hist.length) hist.shift();
+    else if (bg.length === 1 && bg[0].length > 1200) bg[0] = bg[0].slice(0, 1200);
+    else if (passages.length > 1) dropWorst();
+    else break;
+  }
+  const used = size();
+  return { passages: byOrder(passages), bg, hist, tokens: used, maxTokens: Math.max(MIN, Math.min(E.maxTokens, budget - used - 60)) };
 }
 
 const nz = t => t.toLowerCase().replace(/['’‘`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -68,5 +92,5 @@ function checker(pool) {
   return a => { let n = 0, bad = 0; for (const m of a.matchAll(/(?:"|“)([^"”]{25,}?)(?:"|”)/g)) { n++; if (!found(m[1])) bad++ } return { n, bad } };
 }
 const clean = t => t.replace(/(“[^”]*”|"[^"]*")|\s*[—–]\s*/g, (m, q) => q || ", ");   // no em dashes outside quotes
-return { EFFORT: EFFORT, buildPrompt: buildPrompt, nz: nz, checker: checker, clean: clean };
+return { EFFORT: EFFORT, buildPrompt: buildPrompt, fit: fit, estTok: estTok, nz: nz, checker: checker, clean: clean };
 })();

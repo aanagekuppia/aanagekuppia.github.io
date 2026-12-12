@@ -23,33 +23,22 @@ window.DSVB_BASE='../';window.DSVB_SUB='Study Buddy · chat with ආනා';wind
 <script src="../js/config.js"></script>
 <script src="../js/layout.js"></script>
 <main class="ai-main">
-  <section class="ai-hero">
-    <dsvb-logo-footer size="190" align="center" intensity="1" title="DSVB"></dsvb-logo-footer>
-    <div class="hero-row">
-      <img class="hero-av" src="../assets/admin/admin.webp" alt="ආනා" onerror="this.onerror=null;this.src='../assets/admin/admin.jpg'">
-      <div class="hero-txt"><h1><span class="si">ආනා</span> Study Buddy</h1><p>Ask me about English, or pick a book from the Topic menu.</p></div>
-    </div>
-  </section>
+  <section class="ai-hero"><dsvb-logo-footer size="150" align="center" title="DSVB"></dsvb-logo-footer></section>
   <div class="topicbar" id="topicbar">
-    <button class="topic-chip" id="topicBtn" type="button" aria-haspopup="dialog">
-      <i class="fa-solid fa-book-open-reader"></i>
-      <span class="tc-txt"><small>Topic</small><b id="topicName">General chat</b></span>
+    <button class="topic-card" id="topicBtn" type="button" aria-haspopup="dialog" aria-label="Choose a topic">
+      <span class="tile"><i class="fa-solid fa-folder-open"></i></span>
+      <span class="tc-txt"><small>Topic</small><b id="topicName">General chat</b><em id="topicSub"></em></span>
       <i class="fa-solid fa-chevron-down tc-ch"></i>
     </button>
-    <button class="icon-btn" id="newChat" type="button" title="Start a new chat" aria-label="Start a new chat"><i class="fa-solid fa-broom"></i></button>
+    <button class="icon-btn" id="newChat" type="button" title="Start a new chat" aria-label="Start a new chat"><i class="fa-solid fa-pen-to-square"></i></button>
   </div>
   <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
 </main>
 <div class="composer" id="composer">
-  <div class="composer-in">
-    <div class="controls">
-      <label class="sel" title="How long and how simple the answer is"><i class="fa-solid fa-align-left"></i><span class="sel-l">Style</span>
-        <select id="styleSel" aria-label="Answer style"><option value="short">Short answer</option><option value="normal">Normal</option><option value="simple">Explain simply</option><option value="detailed">Detailed</option></select></label>
-      <label class="sel" title="How hard ආනා thinks. Deep is slower but better."><i class="fa-solid fa-brain"></i><span class="sel-l">Thinking</span>
-        <select id="thinkSel" aria-label="How hard to think"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="deep">Deep thinking</option></select></label>
-      <button class="key-btn" id="keyBtn" type="button" title="Use your own AI key"><i class="fa-solid fa-key"></i><span id="keyTxt">My key</span></button>
-    </div>
+  <div class="composer-in" id="composerIn">
+    <div class="tune-pop" id="tunePop" hidden></div>
     <div class="inputrow">
+      <button class="tune-btn" id="tuneBtn" type="button" aria-haspopup="true" aria-label="Answer style and thinking"><i class="fa-solid fa-sliders"></i><span id="tuneTxt">Balanced</span><b class="dot" id="keyDot" hidden></b></button>
       <textarea id="msgBox" rows="1" placeholder="Ask ආනා anything…" aria-label="Your question" maxlength="400" enterkeyhint="send"></textarea>
       <button class="send" id="sendBtn" type="button" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
     </div>

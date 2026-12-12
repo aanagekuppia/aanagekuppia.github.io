@@ -1,0 +1,3 @@
+Books that do not belong to one subject go here: reading lists, extra novels, exam guides, your own notes.
+Create a folder per book (or per group: other/exam-guides/some-book/). Same files as everywhere: meta.json, book.txt, notes.txt.
+They appear under "Other" in the AI chat Topic menu. See ai/library/BOOK-BUILDER.md

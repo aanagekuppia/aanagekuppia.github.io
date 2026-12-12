@@ -1,16 +1,30 @@
 # Adding a new book to ආනා Study Buddy
 
-You need **three things per book**, all inside one folder named after the year and semester:
+## Where things go
+Every subject already has its own folder, so you always know where a book belongs:
 
 ```
 ai/library/
-  catalog.json                      <- the list of books (the Topic menu is built from it)
-  y1s2/                             <- year 1, semester 2
-    frankenstein/
-      meta.json                     <- title, author, which year/semester/subject
-      book.txt                      <- the full text of the book (you paste it)
-      notes.txt                     <- study notes (an AI writes it for you with the prompt below)
+  year1/
+    sem1/
+      phil/      <- Philosophical Foundation of Education
+      ict/  soft/  bcelt/  intro/  elit/
+    sem2/
+      psych/  tmeth/  socio/
+      litper/               <- Background to Literary Periods
+        frankenstein/       <- ONE FOLDER PER BOOK (create it yourself)
+          meta.json         <- title, author, short blurb
+          book.txt          <- the full text
+          notes.txt         <- study notes (an AI writes it for you with the prompt below)
+          book.pdf, notes.pdf   <- optional: students can download these from the chat
+      eltm/  rw/
+  year2/ ... year4/         <- same idea
+  other/                    <- books that do not belong to one subject (reading lists, exam guides)
 ```
+Each subject folder contains a file called `_PUT-BOOKS-HERE.txt` so you can find it in GitHub Desktop.
+Subjects, semesters and years with no book inside are hidden from students automatically.
+**You never edit a list.** After you push, a GitHub Action builds the menu by itself (give it a minute, then refresh the chat).
+If you ever see a red cross on the Actions tab, open it: it tells you in plain words what is wrong (for example a misspelled folder).
 
 ## Step 1. Make `book.txt`
 1. Get the full text (Project Gutenberg for old books, or your own copy).
@@ -87,24 +101,17 @@ BEGIN. The book text follows.
 ## Step 3. Fill in `meta.json`
 ```json
 {
-  "id": "frankenstein",
   "title": "Frankenstein",
   "author": "Mary Shelley",
-  "year": 1,
-  "semester": 2,
-  "subject": "y1s2-litper",
-  "labelWord": "Chapter",
-  "blurb": "The 1818 Gothic novel about Victor Frankenstein and the creature he makes."
+  "blurb": "The 1818 Gothic novel about Victor Frankenstein and the creature he makes.",
+  "labelWord": "Chapter"
 }
 ```
-`subject` is the subject code from the admin panel tree (optional, you can leave it empty).
+Year, semester and subject come from the folder, so you do not type them. `labelWord` is what the book calls its parts (Chapter, Act, Canto ...).
 
-## Step 4. Add one line to `catalog.json`
-```json
-{ "id": "frankenstein", "path": "y1s2/frankenstein", "title": "Frankenstein", "author": "Mary Shelley", "year": 1, "semester": 2, "subject": "y1s2-litper" }
-```
-Push to GitHub. The book appears in the Topic menu under Year 1, Semester 2.
+## Step 4. Optional downloads
+Any `.pdf` or `.docx` you put in the book folder (for example `book.pdf`, `notes.pdf`, `exam-guide.pdf`) appears as a download in the chat when a student asks for the book or the notes. `book.txt` and `notes.txt` are offered too.
 
 ## Tips
-- Public-domain books are safe to include. For books still under copyright, include only your own notes and short fair-use excerpts.
+- Public-domain books are safe to include. For books still under copyright, include only your own notes and short fair-use excerpts, because this repository is public.
 - To fix an answer the AI keeps getting wrong, improve that chapter's section in `notes.txt`.

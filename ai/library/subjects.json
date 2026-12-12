@@ -1,0 +1,324 @@
+[
+ {
+  "id": "y1s1-phil",
+  "year": 1,
+  "sem": 1,
+  "code": "phil",
+  "name": "Philosophical Foundation of Education"
+ },
+ {
+  "id": "y1s1-ict",
+  "year": 1,
+  "sem": 1,
+  "code": "ict",
+  "name": "ICT for Education"
+ },
+ {
+  "id": "y1s1-soft",
+  "year": 1,
+  "sem": 1,
+  "code": "soft",
+  "name": "Soft Skills for Teachers"
+ },
+ {
+  "id": "y1s1-bcelt",
+  "year": 1,
+  "sem": 1,
+  "code": "bcelt",
+  "name": "Basic Concepts in English Language Teaching"
+ },
+ {
+  "id": "y1s1-intro",
+  "year": 1,
+  "sem": 1,
+  "code": "intro",
+  "name": "Introduction to English Language and English Grammar"
+ },
+ {
+  "id": "y1s1-elit",
+  "year": 1,
+  "sem": 1,
+  "code": "elit",
+  "name": "Introduction to English Literature"
+ },
+ {
+  "id": "y1s2-psych",
+  "year": 1,
+  "sem": 2,
+  "code": "psych",
+  "name": "Psychological Foundation of Education"
+ },
+ {
+  "id": "y1s2-tmeth",
+  "year": 1,
+  "sem": 2,
+  "code": "tmeth",
+  "name": "Teaching Methods General & Special"
+ },
+ {
+  "id": "y1s2-socio",
+  "year": 1,
+  "sem": 2,
+  "code": "socio",
+  "name": "Sociological Foundation of Education"
+ },
+ {
+  "id": "y1s2-litper",
+  "year": 1,
+  "sem": 2,
+  "code": "litper",
+  "name": "Background to Literary Periods"
+ },
+ {
+  "id": "y1s2-eltm",
+  "year": 1,
+  "sem": 2,
+  "code": "eltm",
+  "name": "ELT Methodology"
+ },
+ {
+  "id": "y1s2-rw",
+  "year": 1,
+  "sem": 2,
+  "code": "rw",
+  "name": "Teaching Reading & Writing"
+ },
+ {
+  "id": "y2s1-comp",
+  "year": 2,
+  "sem": 1,
+  "code": "comp",
+  "name": "Comparative Education"
+ },
+ {
+  "id": "y2s1-guid",
+  "year": 2,
+  "sem": 1,
+  "code": "guid",
+  "name": "Guidance & Counselling"
+ },
+ {
+  "id": "y2s1-meas",
+  "year": 2,
+  "sem": 1,
+  "code": "meas",
+  "name": "Measurements & Evaluation in Education"
+ },
+ {
+  "id": "y2s1-eng1",
+  "year": 2,
+  "sem": 1,
+  "code": "eng1",
+  "name": "Structure of English I (Phonetics, Phonology)"
+ },
+ {
+  "id": "y2s1-eng2",
+  "year": 2,
+  "sem": 1,
+  "code": "eng2",
+  "name": "Structure of English II (Morphology)"
+ },
+ {
+  "id": "y2s1-eng3",
+  "year": 2,
+  "sem": 1,
+  "code": "eng3",
+  "name": "Structure of English III (Syntax & Semantics)"
+ },
+ {
+  "id": "y2s1-call",
+  "year": 2,
+  "sem": 1,
+  "code": "call",
+  "name": "Computer Assisted Language Learning"
+ },
+ {
+  "id": "y2s2-aest",
+  "year": 2,
+  "sem": 2,
+  "code": "aest",
+  "name": "Aesthetic Education"
+ },
+ {
+  "id": "y2s2-emgmt",
+  "year": 2,
+  "sem": 2,
+  "code": "emgmt",
+  "name": "Educational Management"
+ },
+ {
+  "id": "y2s2-val",
+  "year": 2,
+  "sem": 2,
+  "code": "val",
+  "name": "Value Education"
+ },
+ {
+  "id": "y2s2-ls",
+  "year": 2,
+  "sem": 2,
+  "code": "ls",
+  "name": "Teaching, Listening & Speaking"
+ },
+ {
+  "id": "y2s2-writ",
+  "year": 2,
+  "sem": 2,
+  "code": "writ",
+  "name": "Teaching Writing Skills"
+ },
+ {
+  "id": "y2s2-lp",
+  "year": 2,
+  "sem": 2,
+  "code": "lp",
+  "name": "Lesson Planning & ELT Material"
+ },
+ {
+  "id": "y2s2-slle",
+  "year": 2,
+  "sem": 2,
+  "code": "slle",
+  "name": "Sri Lankan Literature in English"
+ },
+ {
+  "id": "y3s1-clmgmt",
+  "year": 3,
+  "sem": 1,
+  "code": "clmgmt",
+  "name": "Classroom Management"
+ },
+ {
+  "id": "y3s1-child",
+  "year": 3,
+  "sem": 1,
+  "code": "child",
+  "name": "Children's Rights"
+ },
+ {
+  "id": "y3s1-tp",
+  "year": 3,
+  "sem": 1,
+  "code": "tp",
+  "name": "Teaching Practice"
+ },
+ {
+  "id": "y3s1-port",
+  "year": 3,
+  "sem": 1,
+  "code": "port",
+  "name": "Portfolio"
+ },
+ {
+  "id": "y3s1-disc",
+  "year": 3,
+  "sem": 1,
+  "code": "disc",
+  "name": "Discourse Analysis"
+ },
+ {
+  "id": "y3s1-sla",
+  "year": 3,
+  "sem": 1,
+  "code": "sla",
+  "name": "Second Language Acquisition/Learning & ESL in Sri Lanka"
+ },
+ {
+  "id": "y3s2-curr",
+  "year": 3,
+  "sem": 2,
+  "code": "curr",
+  "name": "Curriculum Theory & Practice"
+ },
+ {
+  "id": "y3s2-pe",
+  "year": 3,
+  "sem": 2,
+  "code": "pe",
+  "name": "Physical Education"
+ },
+ {
+  "id": "y3s2-eltcur",
+  "year": 3,
+  "sem": 2,
+  "code": "eltcur",
+  "name": "ELT Curriculum in Sri Lanka"
+ },
+ {
+  "id": "y3s2-litth",
+  "year": 3,
+  "sem": 2,
+  "code": "litth",
+  "name": "Literary Theory in English"
+ },
+ {
+  "id": "y3s2-shak",
+  "year": 3,
+  "sem": 2,
+  "code": "shak",
+  "name": "Shakespearean Drama"
+ },
+ {
+  "id": "y3s2-test",
+  "year": 3,
+  "sem": 2,
+  "code": "test",
+  "name": "Testing & Evaluation in Second Language Teaching"
+ },
+ {
+  "id": "y4s1-res",
+  "year": 4,
+  "sem": 1,
+  "code": "res",
+  "name": "Research Methods"
+ },
+ {
+  "id": "y4s1-vic",
+  "year": 4,
+  "sem": 1,
+  "code": "vic",
+  "name": "Victorian Literature"
+ },
+ {
+  "id": "y4s1-rom",
+  "year": 4,
+  "sem": 1,
+  "code": "rom",
+  "name": "Romantic Poetry"
+ },
+ {
+  "id": "y4s1-eltcd",
+  "year": 4,
+  "sem": 1,
+  "code": "eltcd",
+  "name": "ELT Curriculum Design"
+ },
+ {
+  "id": "y4s2-amer",
+  "year": 4,
+  "sem": 2,
+  "code": "amer",
+  "name": "Introduction to American Literature (Optional)"
+ },
+ {
+  "id": "y4s2-aug",
+  "year": 4,
+  "sem": 2,
+  "code": "aug",
+  "name": "Augustan Literature (Optional)"
+ },
+ {
+  "id": "y4s2-post",
+  "year": 4,
+  "sem": 2,
+  "code": "post",
+  "name": "Post-Colonial Literature (Optional)"
+ },
+ {
+  "id": "y4s2-diss",
+  "year": 4,
+  "sem": 2,
+  "code": "diss",
+  "name": "Dissertation"
+ }
+]
