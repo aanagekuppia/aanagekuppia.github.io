@@ -19,13 +19,13 @@
           "file": "book.pdf",
           "label": "Full text (PDF)",
           "kind": "book",
-          "size": 472175
+          "size": 471950
         },
         {
           "file": "book.txt",
           "label": "Full text (TXT)",
           "kind": "book",
-          "size": 439085
+          "size": 438821
         },
         {
           "file": "notes.pdf",

@@ -6,6 +6,14 @@
    ============================================================ */
 (function () {
   "use strict";
+  (function () {                                       // layout fixes that apply to every admin screen
+    var st = document.createElement("style"); st.id = "adm-fix";
+    st.textContent = ".main-tabs{flex-wrap:wrap!important;overflow:visible!important;row-gap:.4rem!important}" +                         /* computer: all tabs visible, they wrap onto a second row */
+      "@media (max-width:760px){.main-tabs{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}.main-tabs::-webkit-scrollbar{display:none}.main-tab{flex:0 0 auto!important}}" +   /* phone: swipe sideways */
+      ".ovl{z-index:20000!important}#toast,.toast{z-index:20001!important}" +                                                          /* pop-up windows always above the footer */
+      ".ovl .modal,.ovl .big{max-height:92vh;overflow:auto}";
+    document.head.appendChild(st);
+  })();
   var C = window.DSVB_CONFIG || {};
   var EMAIL = function (u) { u = String(u || "").trim().toLowerCase(); return u.indexOf("@") >= 0 ? u : u + "@" + (C.ADMIN_EMAIL_DOMAIN || "aanagekuppia.github.io"); };
   var sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
@@ -299,7 +307,7 @@
         var rows = sortRows(pair[0]), hasNotes = pair[1].length > 0;
         clear(body);
         var card = h("div", { class: "card" });
-        card.appendChild(h("div", { class: "head" }, h("h2", {}, subj.name + " — " + rows.length + " video" + (rows.length === 1 ? "" : "s")),
+        card.appendChild(h("div", { class: "head" }, h("h2", {}, subj.name + " - " + rows.length + " video" + (rows.length === 1 ? "" : "s")),
           btn("+ Add recording", "pri", function () { edit(null, rows); })));
         card.appendChild(h("div", { class: "muted", style: "margin-bottom:.6rem" },
           "The “Notes” button on each video links to this subject's notes automatically" + (hasNotes ? "." : " (this subject has no notes yet, so the button is hidden).")));
@@ -363,7 +371,7 @@
         var all = sortRows(await swr("notes:" + subj.id, function () { return db(sb.from("notes").select("*").eq("subject_id", subj.id)); }, again));
         clear(body);
         var card = h("div", { class: "card" });
-        card.appendChild(h("div", { class: "head" }, h("h2", {}, subj.name + " — " + all.length + " file" + (all.length === 1 ? "" : "s")),
+        card.appendChild(h("div", { class: "head" }, h("h2", {}, subj.name + " - " + all.length + " file" + (all.length === 1 ? "" : "s")),
           btn("+ Add file", "pri", function () { edit(null, "lecturer", all); })));
         if (!all.length) card.appendChild(h("div", { class: "empty" }, "No files yet."));
         NCAT.forEach(function (c) {
@@ -417,7 +425,7 @@
         var rows = sortRows(await swr("asg:" + subj.id, function () { return db(sb.from("assignments").select("*, assignment_files(*)").eq("subject_id", subj.id)); }, again));
         clear(body);
         var card = h("div", { class: "card" });
-        card.appendChild(h("div", { class: "head" }, h("h2", {}, subj.name + " — " + rows.length + " assignment" + (rows.length === 1 ? "" : "s")),
+        card.appendChild(h("div", { class: "head" }, h("h2", {}, subj.name + " - " + rows.length + " assignment" + (rows.length === 1 ? "" : "s")),
           btn("+ Add assignment", "pri", function () { editEntry(null, rows); })));
         if (!rows.length) card.appendChild(h("div", { class: "empty" }, "No assignments yet."));
         rows.forEach(function (e, i) {
@@ -569,7 +577,7 @@
         btn("« 3s", "sm", function () { audio.currentTime = Math.max(0, audio.currentTime - 3); }), speed,
         btn("−0.5s all", "sm", function () { shift(-0.5); }), btn("+0.5s all", "sm", function () { shift(0.5); }),
         btn("Sort by time", "sm", function () { lines.sort(function (a, b) { return (a.t == null ? 1e9 : a.t) - (b.t == null ? 1e9 : b.t); }); render(); }),
-        btn("Copy as LRC", "sm", function () { var t = toLrc(lines); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast("Copied", "ok"); }, function () { paste.value = t; toast("Put into the box below — copy it from there"); }); })),
+        btn("Copy as LRC", "sm", function () { var t = toLrc(lines); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast("Copied", "ok"); }, function () { paste.value = t; toast("Put into the box below - copy it from there"); }); })),
       rowsBox,
       h("div", { class: "stamp" },
         btn("⏱ Stamp next line  (Space)", "pri big", stampNext),
@@ -588,7 +596,7 @@
           try { await db(sb.from("songs").update({ lyrics: out }).eq("id", song.id)); toast("Lyrics saved (" + out.length + " lines)", "ok"); ovl.close(); done && done(); }
           catch (e) { ev.target.disabled = false; }
         })));
-    var ovl = bigModal("Lyrics — " + song.name, body, { noEsc: false, onClose: function () { audio.pause(); audio.removeAttribute("src"); document.removeEventListener("keydown", key); } });
+    var ovl = bigModal("Lyrics - " + song.name, body, { noEsc: false, onClose: function () { audio.pause(); audio.removeAttribute("src"); document.removeEventListener("keydown", key); } });
     function key(e) { if (e.code === "Space" && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test((e.target || {}).tagName || "")) { e.preventDefault(); stampNext(); } }
     document.addEventListener("keydown", key);
     render();
@@ -601,7 +609,7 @@
       var rows = sortRows(await swr("songs", function () { return db(sb.from("songs").select("*")); }, again));
       clear(body);
       var card = h("div", { class: "card" });
-      card.appendChild(h("div", { class: "head" }, h("h2", {}, "Songs — " + rows.length), btn("+ Add song", "pri", function () { edit(null, rows); })));
+      card.appendChild(h("div", { class: "head" }, h("h2", {}, "Songs - " + rows.length), btn("+ Add song", "pri", function () { edit(null, rows); })));
       card.appendChild(h("div", { class: "muted", style: "margin-bottom:.6rem" }, "1) Upload the mp3 into the music/ folder of your GitHub repo.  2) Add the song here with just the file name (like song09.mp3).  3) Click “Lyrics” to type the subtitles."));
       [["sinhala", "Sinhala songs"], ["foreign", "Foreign songs"]].forEach(function (g) {
         var list = rows.filter(function (r) { return r.grp === g[0]; });
@@ -728,7 +736,7 @@
     async function draw() {
       var rows = sortRows(await swr("carousel", function () { return db(sb.from("carousel_items").select("*")); }, again));
       clear(body);
-      var card = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Home page slideshow — " + rows.length), btn("+ Add slide", "pri", function () { edit(null, rows); })),
+      var card = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Home page slideshow - " + rows.length), btn("+ Add slide", "pri", function () { edit(null, rows); })),
         h("div", { class: "muted", style: "margin-bottom:.6rem" }, "Put the picture/video file into the repo first (for example assets/carousal/img04.webp), then type its path here."));
       if (!rows.length) card.appendChild(h("div", { class: "empty" }, "No slides yet."));
       var list = h("div", { class: "list" });
@@ -779,7 +787,7 @@
     async function draw() {
       var rows = sortRows(await swr("memories", function () { return db(sb.from("memories").select("*")); }, again));
       clear(body);
-      var card = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Memories — " + rows.length), btn("+ Add memory", "pri", function () { edit(null, rows); })));
+      var card = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Memories - " + rows.length), btn("+ Add memory", "pri", function () { edit(null, rows); })));
       if (!rows.length) card.appendChild(h("div", { class: "empty" }, "No memories yet."));
       var list = h("div", { class: "list" });
       rows.forEach(function (r, i) {
@@ -1051,12 +1059,69 @@
   }
 
   /* ============================================================
+     VISITORS (anonymous tracker: who opened what, how often)
+     ============================================================ */
+  var EV = { page: "opened the page", leave: "stayed", subject_open: "opened the subject", file_open: "opened the file", download: "downloaded", video: "watched", watch_all: "opened all videos of", song: "played the song", memory: "opened the memory",
+    slide: "viewed the slide", tile: "tapped the tile", cat: "tapped the cat", siren: "pressed the DO NOT CLICK button", theme: "switched the theme", whatsapp: "tapped WhatsApp", ai_open: "opened the AI chat", ai_topic: "opened the AI topic", ai_files: "asked the AI for files",
+    ai_key: "switched on their own AI key", notif: "opened the notice", click: "clicked" };
+  var DEV = { m: ["fa-mobile-screen", "Phone"], t: ["fa-tablet-screen-button", "Tablet"], d: ["fa-desktop", "Computer"] };
+  function who(sid) { return "Visitor " + String(sid || "").slice(-4).toUpperCase(); }
+  function where(v) { return [v.country, v.region].filter(Boolean).join(" · ") || v.tz || "unknown place"; }
+  function sentence(e) { return (EV[e.event] || e.event) + (e.target ? " \u201c" + e.target + "\u201d" : "") + (e.event === "leave" && e.meta && e.meta.s ? " " + e.meta.s + " s" : "") + (e.page && e.event !== "page" ? "  (" + e.page + ")" : ""); }
+  async function tabVisitors(host) {
+    var body = h("div"); host.appendChild(body);
+    async function draw() {
+      var r = await Promise.all([db(sb.from("analytics_daily").select("*").order("day", { ascending: false }).limit(60)), db(sb.from("analytics_top").select("*").order("hits", { ascending: false }).limit(500)),
+        db(sb.from("analytics_visitors").select("*").order("last_seen", { ascending: false }).limit(60)), db(sb.from("analytics_events").select("*").order("created_at", { ascending: false }).limit(80))]);
+      var daily = r[0], top = r[1], vis = r[2], recent = r[3]; clear(body);
+      var today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10), td = daily.filter(function (d) { return d.day === today; })[0] || { views: 0, visitors: 0 };
+      var d7 = daily.slice(0, 7), d30 = daily.slice(0, 30), sum = function (a, k) { return a.reduce(function (n, x) { return n + Number(x[k] || 0); }, 0); };
+      var online = {}; recent.forEach(function (e) { if (Date.now() - new Date(e.created_at).getTime() < 5 * 60000) online[e.sid] = 1; });
+      var stat = function (l, v, sub) { return h("div", { style: "flex:1;min-width:130px;padding:.75rem .9rem;border-radius:12px;background:var(--bg);border:1.5px solid var(--border)" }, h("div", { class: "muted", style: "font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase" }, l), h("div", { style: "font:800 1.5rem Syne,sans-serif;line-height:1.2" }, String(v)), sub ? h("div", { class: "muted", style: "font-size:.74rem" }, sub) : null); };
+      body.appendChild(h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Visitors"), btn("Delete data older than 60 days", "sm", async function () { if (confirm("Delete visitor data older than 60 days?")) { await db(sb.from("analytics_events").delete().lt("created_at", new Date(Date.now() - 60 * 86400000).toISOString())); toast("Cleaned", "ok"); draw(); } })),
+        h("div", { class: "muted" }, "Anonymous. No names and no IP addresses are saved: every browser gets a random id, and the country comes from Cloudflare. Visitors who switch on Do Not Track and the admin pages are not counted."),
+        h("div", { style: "display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem" }, stat("Online now", Object.keys(online).length, "last 5 minutes"), stat("Today", td.views + " views", td.visitors + " visitors"), stat("Last 7 days", sum(d7, "views") + " views", sum(d7, "visitors") + " visits"), stat("Last 30 days", sum(d30, "views") + " views", sum(d30, "visitors") + " visits"))));
+      var days = d30.slice().reverse(), mx = Math.max.apply(null, days.map(function (d) { return Number(d.views); }).concat([1]));
+      body.appendChild(h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Page views, last 30 days")),
+        days.length ? h("div", { style: "display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:.4rem" }, days.map(function (d) { return h("div", { title: d.day + ": " + d.views + " views, " + d.visitors + " visitors, " + d.downloads + " downloads, " + d.videos + " videos", style: "flex:1;min-width:4px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#3b82f6,#1e3a8a);height:" + Math.max(3, Math.round(100 * d.views / mx)) + "%;opacity:" + (d.day === today ? 1 : .75) } ); })) : h("div", { class: "empty" }, "No visits recorded yet. They appear here once students open the site (run supabase/05-analytics.sql once if this stays empty).")));
+      var GROUPS = [["Pages", ["page"], "fa-file"], ["Subjects opened", ["subject_open"], "fa-folder-open"], ["Files opened", ["file_open"], "fa-file-lines"], ["Downloads", ["download"], "fa-download"], ["Videos watched", ["video", "watch_all"], "fa-circle-play"],
+        ["Songs", ["song"], "fa-music"], ["Memories", ["memory"], "fa-images"], ["Home tiles", ["tile"], "fa-table-cells-large"], ["AI books opened", ["ai_topic"], "fa-book-open-reader"], ["Fun and extras", ["cat", "siren", "theme", "whatsapp", "ai_open", "ai_key", "ai_files", "slide", "notif"], "fa-wand-magic-sparkles"]];
+      var grid = h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.8rem" });
+      GROUPS.forEach(function (g) {
+        var m = {}; top.filter(function (t) { return g[1].indexOf(t.event) >= 0; }).forEach(function (t) { var k = g[0] === "Fun and extras" ? (EV[t.event] || t.event) : t.target; m[k] = m[k] || { hits: 0, visitors: 0 }; m[k].hits += Number(t.hits); m[k].visitors = Math.max(m[k].visitors, Number(t.visitors)); });
+        var rows = Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1].hits - a[1].hits; }).slice(0, 8);
+        grid.appendChild(h("div", { class: "card", style: "margin:0" }, h("div", { class: "head", style: "margin-bottom:.4rem" }, h("h2", { style: "font-size:.95rem" }, h("i", { class: "fa-solid " + g[2], style: "margin-right:.5rem;color:var(--accent)" }), g[0])),
+          rows.length ? rows.map(function (x) { return h("div", { style: "display:flex;align-items:center;gap:.6rem;padding:.32rem 0;border-top:1px solid var(--border);font-size:.84rem" }, h("span", { style: "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", title: x[0] }, x[0]), h("span", { class: "badge", title: x[1].visitors + " different visitors" }, x[1].hits + "x"), h("span", { class: "muted", style: "font-size:.7rem;min-width:3.2rem;text-align:right" }, x[1].visitors + " vis.")); }) : h("div", { class: "muted", style: "font-size:.82rem" }, "Nothing yet")));
+      });
+      body.appendChild(h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Most used, last 30 days")), grid));
+      var vc = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Visitors"), h("span", { class: "muted" }, "tap Journey to see everything one visitor did")), h("div", { class: "list" }));
+      if (!vis.length) vc.lastChild.appendChild(h("div", { class: "empty" }, "No visitors yet."));
+      vis.forEach(function (v) {
+        var dv = DEV[v.device] || ["fa-question", "Unknown device"];
+        vc.lastChild.appendChild(h("div", { class: "row" }, h("div", { class: "main" }, h("div", { class: "t" }, h("i", { class: "fa-solid " + dv[0], style: "margin-right:.5rem;color:var(--accent)", title: dv[1] }), who(v.sid), online[v.sid] ? h("span", { class: "badge drive", style: "margin-left:.5rem" }, "online") : null),
+          h("div", { class: "s" }, where(v) + " · " + v.views + " page views · " + v.events + " actions · last seen " + ago(v.last_seen) + " · first seen " + ago(v.first_seen))), h("div", { class: "acts" }, btn("Journey", "sm", function () { journey(v); }))));
+      });
+      body.appendChild(vc);
+      var fc = h("div", { class: "card" }, h("div", { class: "head" }, h("h2", {}, "Live activity")), h("div", { class: "list" }));
+      if (!recent.length) fc.lastChild.appendChild(h("div", { class: "empty" }, "Nothing yet."));
+      recent.forEach(function (e) { fc.lastChild.appendChild(h("div", { class: "row" }, h("div", { class: "main" }, h("div", { class: "t", style: "font-weight:600;font-size:.86rem" }, h("b", {}, who(e.sid)), " " + sentence(e)), h("div", { class: "s" }, ((DEV[e.device] || [0, ""])[1]) + (e.country ? " · " + e.country : "") + " · " + ago(e.created_at))))); });
+      body.appendChild(fc);
+    }
+    async function journey(v) {
+      var ev = await db(sb.from("analytics_events").select("*").eq("sid", v.sid).order("created_at", { ascending: false }).limit(200));
+      var list = h("div", { class: "list" }, ev.map(function (e) { return h("div", { class: "row" }, h("div", { class: "main" }, h("div", { class: "t", style: "font-weight:600;font-size:.86rem" }, sentence(e)), h("div", { class: "s" }, new Date(e.created_at).toLocaleString() + " · " + ago(e.created_at)))); }));
+      var m = bigModal(who(v.sid) + ", " + where(v), h("div", {}, h("div", { class: "muted", style: "margin-bottom:.6rem" }, (DEV[v.device] || [0, "Unknown device"])[1] + " · " + v.views + " page views · newest first"), list, h("div", { class: "foot" }, btn("Close", "", function () { m.close(); }))));
+    }
+    draw();
+  }
+
+  /* ============================================================
      LOGIN + SHELL
      ============================================================ */
   var TABS = [["notes", "fa-book-open", "Notes", tabNotes], ["recordings", "fa-clapperboard", "Recordings", tabRecordings], ["assignments", "fa-file-pen", "Assignments", tabAssignments],
     ["songs", "fa-music", "Songs", tabSongs], ["notifications", "fa-bell", "Notices", tabNotifications], ["carousel", "fa-images", "Slideshow", tabCarousel],
-    ["memories", "fa-camera-retro", "Memories", tabMemories], ["aidata", "fa-robot", "AI Data", tabAiData], ["aikeys", "fa-key", "AI Keys", tabAiKeys], ["settings", "fa-gear", "Settings", tabSettings], ["backup", "fa-floppy-disk", "Backup", tabBackup]];
-  var NO_REORDER = { settings: 1, backup: 1, aidata: 1, aikeys: 1 };
+    ["memories", "fa-camera-retro", "Memories", tabMemories], ["aidata", "fa-robot", "AI Data", tabAiData], ["aikeys", "fa-key", "AI Keys", tabAiKeys], ["visitors", "fa-chart-line", "Visitors", tabVisitors], ["settings", "fa-gear", "Settings", tabSettings], ["backup", "fa-floppy-disk", "Backup", tabBackup]];
+  var NO_REORDER = { settings: 1, backup: 1, aidata: 1, aikeys: 1, visitors: 1 };
   var app = document.getElementById("app");
   document.body.appendChild(h("div", { class: "busy-bar" }));
 
@@ -1121,6 +1186,7 @@
     function open(id) {
       var t = TABS.filter(function (x) { return x[0] === id; })[0] || TABS[0];
       Array.prototype.forEach.call(tabsBar.children, function (b) { b.classList.toggle("active", b.getAttribute("data-id") === t[0]); });
+      var activeTab = tabsBar.querySelector(".active"); if (activeTab && activeTab.scrollIntoView) activeTab.scrollIntoView({ inline: "center", block: "nearest" });
       lock.style.display = NO_REORDER[t[0]] ? "none" : "";
       clear(main); history.replaceState(null, "", "#" + t[0]);
       Promise.resolve(t[3](main)).catch(function (e) { console.error(e); });
@@ -1141,6 +1207,6 @@
     if (s && s.user && s.user.email === EMAIL("superadmin")) start(); else { if (s) await sb.auth.signOut(); showLogin(); }
   }
 
-  window.AdminLib = { parseTime: parseTime, fmtTime: fmtTime, parseLyricsText: parseLyricsText, toLrc: toLrc, cleanWhatsapp: cleanWhatsapp, guessType: guessType, applyOrder: applyOrder, toJsonl: toJsonl, groupKeys: groupKeys, acadYear: acadYear, EMAIL: EMAIL };
+  window.AdminLib = { parseTime: parseTime, fmtTime: fmtTime, parseLyricsText: parseLyricsText, toLrc: toLrc, cleanWhatsapp: cleanWhatsapp, guessType: guessType, applyOrder: applyOrder, toJsonl: toJsonl, groupKeys: groupKeys, who: who, acadYear: acadYear, EMAIL: EMAIL };
   boot();
 })();

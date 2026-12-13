@@ -53,6 +53,7 @@ FORMAT RULES
 - The file is made of sections. Every section starts with a line that begins with "## " followed by the section title, then the text.
 - No other formatting: no bold, no asterisks, no bullet symbols other than a hyphen and a space, no tables.
 - Write in plain, simple English (about B1 level). Short sentences. Explain hard ideas in everyday words.
+- Never use em dashes or en dashes. Use a plain hyphen, a comma or a full stop instead.
 - Do NOT copy sentences from the book and do NOT use quotation marks. Describe things in your own words. The chatbot gets the real quotes from the book text separately.
 - Only write facts that are really in the book or are well-known and certain about the author and the period. If you are not sure, leave it out. Never guess.
 - Use the book's own names for chapters, exactly as they appear in the headings of the text I pasted (for example Letter 4, Chapter 12, Act 2 Scene 1).

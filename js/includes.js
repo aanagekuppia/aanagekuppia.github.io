@@ -16,3 +16,24 @@ const STRETCH_MSGS=["මලිත්ට ගහද්දි ඇයි චංච�
     catSpeechTimer=setTimeout(function(){t.classList.remove("show"),setCatImg("cat01"),gif&&(gif.style.display="none"),setZzz(!0),catBusy=!1},4e3)
   },1600)
 }();
+
+/* ---- site-wide helpers added later ---- */
+!function(){
+  /* 1) pop-up windows always appear OVER the footer */
+  var st=document.createElement("style");st.id="dsvb-fix";st.textContent="footer{z-index:90!important}";(document.head||document.documentElement).appendChild(st);
+  /* 2) long dashes (em and en dashes) are shown as plain hyphens everywhere, including text loaded from the database */
+  var RE=/[\u2013\u2014]/,SKIP=/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
+  function fixNode(n){if(n.nodeType===3){if(RE.test(n.nodeValue)&&!SKIP.test(n.parentNode.nodeName))n.nodeValue=n.nodeValue.replace(/[\u2013\u2014]/g,"-");return}
+    if(n.nodeType!==1||SKIP.test(n.nodeName))return;
+    var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT,{acceptNode:function(x){return RE.test(x.nodeValue)&&!SKIP.test(x.parentNode.nodeName)?1:3}}),x;
+    while(x=w.nextNode())x.nodeValue=x.nodeValue.replace(/[\u2013\u2014]/g,"-");
+    if(n.title&&RE.test(n.title))n.title=n.title.replace(/[\u2013\u2014]/g,"-")}
+  function sweep(){fixNode(document.body);if(RE.test(document.title))document.title=document.title.replace(/[\u2013\u2014]/g,"-")}
+  function start(){sweep();
+    new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];
+      if(m.type==="characterData"){fixNode(m.target)}else for(var j=0;j<m.addedNodes.length;j++)fixNode(m.addedNodes[j])}
+      if(RE.test(document.title))document.title=document.title.replace(/[\u2013\u2014]/g,"-")}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})}
+  document.body?start():document.addEventListener("DOMContentLoaded",start);
+  /* 3) the anonymous visitor tracker (not on the admin pages) */
+  if(!window.DSVB_MANUAL&&!/\/admin(\/|$)/.test(location.pathname)){var s=document.createElement("script");s.src=(window.DSVB_BASE||"")+"js/track.js";s.defer=!0;(document.head||document.documentElement).appendChild(s)}
+}();

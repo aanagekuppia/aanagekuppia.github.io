@@ -91,6 +91,6 @@ function checker(pool) {
   const found = s => { const ps = s.split(/\.\.\.|…/).map(nz).filter(Boolean); return ps.length > 0 && ps.every(part) };   // each piece between "..." checked on its own
   return a => { let n = 0, bad = 0; for (const m of a.matchAll(/(?:"|“)([^"”]{25,}?)(?:"|”)/g)) { n++; if (!found(m[1])) bad++ } return { n, bad } };
 }
-const clean = t => t.replace(/(“[^”]*”|"[^"]*")|\s*[—–]\s*/g, (m, q) => q || ", ");   // no em dashes outside quotes
+const clean = t => t.replace(/(“[^”]*”|"[^"]*")|\s*[\u2014\u2013]\s*/g, (m, q) => q || " - ");   // no long dashes outside quotes: use a plain hyphen
 return { EFFORT: EFFORT, buildPrompt: buildPrompt, fit: fit, estTok: estTok, nz: nz, checker: checker, clean: clean };
 })();

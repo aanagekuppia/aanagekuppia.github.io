@@ -1,4 +1,4 @@
-// ආනා Study Buddy v2.1: Cloudflare Worker. Picks an AI, fits the request to its limit, checks the quotes,
+// ආනා Study Buddy v2.2: Cloudflare Worker. Picks an AI, fits the request to its limit, checks the quotes,
 // caches good answers, streams live status ("thinking", "checking"), saves every answer for later training,
 // records what happened to every key, and pings Supabase so the free database never pauses.
 
@@ -144,11 +144,13 @@ function checker(pool) {
   const found = s => { const ps = s.split(/\.\.\.|…/).map(nz).filter(Boolean); return ps.length > 0 && ps.every(part) };   // each piece between "..." checked on its own
   return a => { let n = 0, bad = 0; for (const m of a.matchAll(/(?:"|“)([^"”]{25,}?)(?:"|”)/g)) { n++; if (!found(m[1])) bad++ } return { n, bad } };
 }
-const clean = t => t.replace(/(“[^”]*”|"[^"]*")|\s*[—–]\s*/g, (m, q) => q || ", ");   // no em dashes outside quotes
+const clean = t => t.replace(/(“[^”]*”|"[^"]*")|\s*[\u2014\u2013]\s*/g, (m, q) => q || " - ");   // no long dashes outside quotes: use a plain hyphen
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
 const J = (o, s, h) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json", ...h } });
 const slow = (ms) => new Promise((_, r) => setTimeout(() => r(Object.assign(new Error("timeout"), { status: 0 })), ms));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EVENTS = new Set(["page", "leave", "subject_open", "file_open", "download", "video", "watch_all", "song", "memory", "slide", "tile", "cat", "siren", "theme", "whatsapp", "ai_open", "ai_topic", "ai_files", "ai_key", "notif", "click"]);
+const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pingdom|uptime|monitor|facebookexternalhit|preview|curl|wget|python-requests/i;
 const KEYLIKE = /\b(sk-[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sb_secret_\w+|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,})/;
 
 // ---- health: remember which AIs are failing, skip them for a while (tried last, never dropped) ----
@@ -213,6 +215,7 @@ async function ping(env) {                       // keeps the free Supabase proj
 }
 async function prune(env) {                      // key events older than 14 days are not needed any more
   await sb(env, "DELETE", "ai_key_events?created_at=lt." + encodeURIComponent(new Date(Date.now() - 14 * 86400000).toISOString()));
+  await sb(env, "DELETE", "analytics_events?created_at=lt." + encodeURIComponent(new Date(Date.now() - 120 * 86400000).toISOString()));   // visitor tracker data is kept for 120 days
 }
 
 // ---- one question, start to finish. send() reports live status ("thinking", "checking" ...) ----
@@ -300,13 +303,23 @@ export default {
     if (req.method === "GET" && path === "/health") {                       // open this address in a browser to check the setup
       await loadH(env); const now = Date.now(), ps = expandProviders(env);
       const resting = {}; ps.forEach(p => { const u = H[p.id]?.u; if (u > now) resting[p.id] = Math.ceil((u - now) / 60000) + " min" });
-      return J({ ok: true, worker: "dsvb-ai v2.1", kv: !!env.KV, workersAI: !!env.AI, aiKeys: new Set(ps.map(p => p.label)).size, ais: [...new Set(ps.map(p => p.name + ":" + p.label))], entries: ps.length,
+      return J({ ok: true, worker: "dsvb-ai v2.2", kv: !!env.KV, workersAI: !!env.AI, aiKeys: new Set(ps.map(p => p.label)).size, ais: [...new Set(ps.map(p => p.name + ":" + p.label))], entries: ps.length,
         resting, saving: !!(env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY), originLocked: !!env.ALLOWED_ORIGIN }, 200, cors);
     }
     if (req.method !== "POST" || (env.ALLOWED_ORIGIN && req.headers.get("Origin") !== env.ALLOWED_ORIGIN)) return J({ error: "Not allowed." }, 403, cors);
     const ip = req.headers.get("CF-Connecting-IP") || "x";
     let b; try { const raw = await req.text(); if (raw.length > 160000) throw 0; b = JSON.parse(raw) } catch { return J({ error: "Bad request." }, 400, cors) }
 
+    if (path === "/track") {                                                 // anonymous visitor tracker (page views, downloads, videos ...)
+      if (limited(ip, "trk", 300) || BOT.test(req.headers.get("User-Agent") || "")) return J({ ok: true }, 200, cors);   // too fast or a robot: quietly ignore
+      const sid = String(b.sid || ""); if (!/^[A-Za-z0-9_-]{6,40}$/.test(sid)) return J({ error: "Bad id." }, 400, cors);
+      const cf = req.cf || {};                                                // country and region come from Cloudflare; the IP address is never stored
+      const common = { sid, device: ["m", "t", "d"].includes(b.d) ? b.d : null, country: String(cf.country || "").slice(0, 3) || null, region: String(cf.region || "").slice(0, 60) || null, tz: String(b.tz || "").slice(0, 40) || null, lang: String(b.lang || "").slice(0, 12) || null };
+      const rows = (Array.isArray(b.ev) ? b.ev : []).slice(0, 12).filter(e => e && EVENTS.has(e.e)).map(e => ({ ...common, event: e.e, page: String(e.p || "").slice(0, 80) || null, target: String(e.t || "").slice(0, 160) || null,
+        meta: e.m && typeof e.m === "object" && JSON.stringify(e.m).length <= 300 ? e.m : null }));
+      if (rows.length) ctx.waitUntil(sb(env, "POST", "analytics_events", rows));
+      return J({ ok: true }, 200, cors);
+    }
     if (path === "/feedback") {                                              // thumbs up/down and "copied" signals
       if (limited(ip, "fb", 120)) return J({ error: "Slow down." }, 429, cors);
       if (!UUID.test(String(b.id || ""))) return J({ error: "Bad id." }, 400, cors);

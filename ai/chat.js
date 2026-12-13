@@ -21,6 +21,7 @@
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function ic(c) { return h("i", { class: "fa-solid " + c }); }
   function tile(icon, cls) { return h("span", { class: "tile " + (cls || "") }, ic(icon)); }
+  function track(e, t) { try { window.DSVBTrack && window.DSVBTrack.event(e, t); } catch (x) {} }
   function uid() { return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(LS + k)); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
@@ -96,7 +97,9 @@
       ["fa-comments", "g-green", "Ask anything", "I am listening", "", 0]
     ];
     return h("div", { class: "welcome" },
-      h("div", { class: "hello-av" }, h("img", { src: AV, alt: "ආනා", onerror: function (e) { e.target.onerror = null; e.target.src = "../assets/admin/admin.jpg"; } }), h("b")),
+      h("div", { class: "hello-row" },
+        h("div", { class: "hello-av" }, h("img", { src: AV, alt: "ආනා", onerror: function (e) { e.target.onerror = null; e.target.src = "../assets/admin/admin.jpg"; } }), h("b")),
+        h("dsvb-logo-footer", { size: "112", title: "DSVB" })),
       h("h2", { class: "hello" }, h("span", { class: "star" }, "\u2726"), g[0] + " " + g[1]), h("p", { class: "hello-si" }, g[2]),
       h("p", { class: "hello-sub" }, book ? "Ask me anything about " + book.title + ". I answer from the real text." : "What shall we study today?"),
       h("div", { class: "sec" }, ic("fa-bolt"), "Start here"),
@@ -163,6 +166,7 @@
     toast("Opening " + meta.title + "\u2026"); $("#topicName").textContent = "Loading\u2026";
     loadBook(meta).then(function (obj) {
       S.topicId = meta.id; S.book = { meta: meta, obj: obj };
+      track("ai_topic", meta.title);
       divider("Topic: " + meta.title + (meta.group === "year" ? " \u00b7 Year " + meta.year + " \u00b7 Semester " + meta.semester : ""));
       renderTopic(); renderAll(); save(); toBottom(true);
     }).catch(function () { renderTopic(); toast("Could not open that book. Check your internet and try again."); });
@@ -250,7 +254,7 @@
   function filesFor(b, want) { var d = (b.downloads || []).filter(function (f) { return want === "all" || f.kind === want || f.kind === "other"; }); if (!d.length) d = b.downloads || []; return d.map(function (f) { return { file: f.file, label: f.label, size: f.size, url: "library/" + b.path + "/" + f.file }; }); }
   function offerFiles(b, want) {
     var files = filesFor(b, want || "all"), m = { id: uid(), role: "ai", kind: "files", topic: "general", text: files.length ? "Here you go! These are the files for " + b.title + ". They come straight from this site, so they are safe to open. Tap Download to save, or Open to read in your browser." : "Sorry, there are no files to download for " + b.title + " yet.", files: files };
-    S.messages.push(m); chat.appendChild(renderMsg(m)); save(); toBottom(true);
+    track("ai_files", b.title); S.messages.push(m); chat.appendChild(renderMsg(m)); save(); toBottom(true);
   }
   function handleFileRequest(q) {
     if (!wantsFile(q)) return false;
@@ -413,7 +417,7 @@
         var r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + c.key }, body: JSON.stringify({ model: c.model, messages: [{ role: "user", content: "Reply with the word OK." }], max_tokens: 20 }) });
         if (!r.ok) throw Object.assign(new Error("http"), { status: r.status });
         S.byok = c; if (c.remember) lsSet("byok", c); else { try { localStorage.removeItem(LS + "byok"); } catch (e) {} }
-        updateTune(); msg.className = "keymsg ok"; msg.textContent = "Your key works. ආනා will use it now."; setTimeout(closeOverlay, 900);
+        track("ai_key", (PRESETS[c.provider] || {}).label || c.provider); updateTune(); msg.className = "keymsg ok"; msg.textContent = "Your key works. ආනා will use it now."; setTimeout(closeOverlay, 900);
       } catch (e) { msg.className = "keymsg bad"; msg.textContent = e.status === 401 || e.status === 403 ? "That key was rejected. Check that you copied all of it." : e.status === 404 ? "That model was not found. Pick another one." : e.status === 429 ? "That key is out of free use for now. Try again later." : e.status ? "The provider returned an error (" + e.status + ")." : "Could not reach that provider from a website. Try Groq, OpenRouter or Gemini."; }
       test.disabled = false;
     } }, "Test and use my key");

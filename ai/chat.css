@@ -14,8 +14,6 @@ body.ai-page{padding-bottom:calc(var(--cmp-h) + var(--ftr-h) + 18px)}
 @keyframes aiPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}
 
 .ai-main{width:100%;max-width:840px;margin:0 auto;padding:.2rem clamp(.65rem,3vw,1.25rem) 0}
-.ai-hero{text-align:center;padding:.35rem 0 0;min-height:60px}
-.ai-hero dsvb-logo-footer{display:block;margin:0 auto}
 
 /* gradient icon tiles, like the home page */
 .tile{width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:.95rem;flex:0 0 auto;background:linear-gradient(135deg,#1e6bff,#3b9bff);box-shadow:0 5px 14px rgba(37,99,235,.35)}
@@ -75,8 +73,10 @@ body.ai-page{padding-bottom:calc(var(--cmp-h) + var(--ftr-h) + 18px)}
 .div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* greeting + start tiles (home-page style) */
-.welcome{text-align:center;padding:.5rem 0 1rem;animation:aiIn .5s ease both}
-.hello-av{position:relative;display:inline-block;margin-bottom:.5rem}
+.welcome{text-align:center;padding:.2rem 0 1rem;animation:aiIn .5s ease both}
+.hello-row{display:flex;align-items:center;justify-content:center;gap:1rem;margin-bottom:.35rem}
+.hello-row dsvb-logo-footer{display:block;flex:0 0 auto}
+.hello-av{position:relative;display:inline-block}
 .hello-av img{width:60px;height:60px;border-radius:50%;object-fit:cover;border:2.5px solid rgba(59,130,246,.55);box-shadow:0 0 0 4px rgba(59,130,246,.12),var(--sh2);display:block}
 .hello-av b{position:absolute;right:2px;bottom:3px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2.5px solid var(--bg);animation:aiPulse 2.4s infinite}
 .hello{margin:0;font:800 clamp(1.5rem,4.6vw,2.05rem)/1.15 Syne,sans-serif;color:var(--text)}
@@ -190,7 +190,7 @@ body.ftr-hide #aiToast{bottom:calc(var(--cmp-h) + 24px)}
 
 /* phones */
 @media (max-width:560px){
-  .ai-hero{min-height:52px}
+  .hello-row{gap:.7rem}.hello-av img{width:52px;height:52px}
   .bubble{font-size:.97rem;padding:.65rem .88rem}
   .av{width:30px;height:30px}.col{max-width:calc(100% - 38px)}
   .tune-btn{padding:0;width:44px;justify-content:center}.tune-btn #tuneTxt{display:none}
@@ -200,4 +200,3 @@ body.ftr-hide #aiToast{bottom:calc(var(--cmp-h) + 24px)}
 }
 /* keyboard open on a phone */
 body.kbd footer{display:none}body.kbd .composer{bottom:0}body.kbd{padding-bottom:calc(var(--cmp-h) + 12px)}
-body.kbd .ai-hero{display:none}
